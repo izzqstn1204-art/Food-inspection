@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viral Food Tax & Nutrition Tracker</title>
+    <style>
+        :root {
+            --bg-color: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --danger: #ef4444;
+            --danger-bg: #fee2e2;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --accent: #2563eb;
+            --border-radius: 16px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); display: flex; justify-content: center; padding: 20px; }
+        .phone-wrapper { width: 100%; max-width: 420px; background: var(--card-bg); border-radius: var(--border-radius); box-shadow: 0 4px 25px rgba(0,0,0,0.08); overflow: hidden; border: 1px solid #e2e8f0; }
+        .brand-header { background: #0f172a; color: white; padding: 15px; text-align: center; font-weight: bold; font-size: 0.9rem; letter-spacing: 0.5px; }
+        .content { padding: 20px; }
+        
+        /* Input Interface */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; }
+        select, input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 1rem; outline: none; background: #f8fafc; }
+        select:focus, input:focus { border-color: var(--accent); background: #fff; }
+        
+        .calc-btn { width: 100%; background: #0f172a; color: white; border: none; padding: 14px; border-radius: 10px; font-weight: bold; font-size: 1rem; cursor: pointer; margin-top: 10px; }
+        .calc-btn:hover { background: #1e293b; }
+
+        /* Output Breakdown Layout */
+        #results-panel { display: none; margin-top: 25px; border-top: 2px dashed #e2e8f0; padding-top: 20px; }
+        
+        .markup-banner { background: #fff5f5; border: 1px dashed var(--danger); border-radius: 12px; padding: 15px; text-align: center; margin-bottom: 20px; }
+        .markup-pct { font-size: 2rem; font-weight: 900; color: var(--danger); }
+        .markup-lbl { font-size: 0.8rem; font-weight: bold; color: #991b1b; }
+
+        /* Dynamic Store Review Panel */
+        .review-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px; text-align: center; margin-bottom: 20px; }
+        .review-stars { font-size: 1.8rem; margin-bottom: 4px; }
+        .review-text { font-size: 0.9rem; font-weight: bold; text-transform: uppercase; }
+
+        .price-comparison-box { background: #f8fafc; border-radius: 12px; padding: 15px; margin-bottom: 20px; }
+        .comparison-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 0.95rem; }
+        .border-top { border-top: 1px solid #e2e8f0; margin-top: 5px; padding-top: 12px; }
+        .bold { font-weight: bold; }
+
+        /* Nutritional Grid Layout */
+        .nutrition-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .nutri-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; text-align: center; }
+        .nutri-val { font-size: 1.2rem; font-weight: 800; color: var(--text-main); margin-top: 2px; }
+        .nutri-card.warning-nutri .nutri-val { color: var(--danger); }
+    </style>
+</head>
+<body>
+
+<div class="phone-wrapper">
+    <div class="brand-header">🇲🇾 RM HYPE TAX & NUTRIENT AUDITOR</div>
+    <div class="content">
+        
+        <!-- Input Selector Form -->
+        <div class="form-group">
+            <label for="foodItem">Select Scanned Viral Food:</label>
+            <select id="foodItem" onchange="resetCalculator()">
+                <option value="matcha-latte">Strawberry Matcha Latte</option>
+                <option value="kunafa-chocolate">Viral Dubai Kunafa Chocolate Bar</option>
+                <option value="chicken-roll">Viral Chicken Roll</option>
+                <option value="keli-pistachio">'Keli' Pistachio</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="storePrice">Enter Store Shelf Price (RM):</label>
+            <input type="number" id="storePrice" placeholder="e.g. 28.00" step="0.01" min="0">
+        </div>
+
+        <button class="calc-btn" onclick="calculateMetrics()">Analyze Price & Nutrients</button>
+
+        <!-- Output Breakdown Dashboard -->
+        <div id="results-panel">
+            
+            <!-- Dynamic Store Review Rating Generated From Markup Math -->
+            <h3 style="font-size: 0.95rem; text-transform: uppercase; margin-bottom: 8px; color: var(--text-muted)">Generated Store Review</h3>
+            <div class="review-box" id="storeReviewBox">
+                <div class="review-stars" id="reviewStars">⭐⭐⭐⭐⭐</div>
+                <div class="review-text" id="reviewText">Fair Pricing</div>
+            </div>
+            
+            <!-- Price Markup Indicator -->
+            <div class="markup-banner">
+                <div id="markupPercentage" class="markup-pct">0%</div>
+                <div class="markup-lbl">HYPE PRICE MARKUP DETECTED</div>
+            </div>
+
+            <!-- Price Analysis Matrix -->
+            <h3 style="font-size: 0.95rem; text-transform: uppercase; margin-bottom: 8px; color: var(--text-muted)">Price Analysis (RM)</h3>
+            <div class="price-comparison-box">
+                <div class="comparison-row">
+                    <span>Your Input Price:</span>
+                    <span id="displayUserPrice" class="bold text-danger">RM 0.00</span>
+                </div>
+                <div class="comparison-row">
+                    <span>Normal Market Value:</span>
+                    <span id="displayNormalPrice" class="bold">RM 0.00</span>
+                </div>
+                <div class="comparison-row border-top bold">
+                    <span>Hype Tax (Overpaying):</span>
+                    <span id="displayOverpayAmount" style="color: var(--danger);">RM 0.00</span>
+                </div>
+            </div>
+
+            <!-- Requested Comprehensive Nutrition Dashboard -->
+            <h3 style="font-size: 0.95rem; text-transform: uppercase; margin-bottom: 8px; color: var(--text-muted)">Audited Nutritional Value</h3>
+            <div class="nutrition-grid" id="nutritionContainer">
+                <!-- Data will fill dynamically here -->
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // 1. DYNAMIC COMPREHENSIVE RECORDS MATRIX (Values in RM)
+    const productsDatabase = {
+        "matcha-latte": {
+            normalPrice: 10.90, // Reasonable local café price for matcha lattes in Malaysia
+            nutrition: { fat: "8g", protein: "4g", carbs: "42g", sugar: "38g", caffeine: "60mg", salt: "0.15g" }
+        },
+        "kunafa-chocolate": {
+            normalPrice: 10.00, // Fair artisan cost before massive local import markup hype
+            nutrition: { fat: "46g", protein: "8g", carbs: "61g", sugar: "52g", caffeine: "15mg", salt: "0.45g" }
+        },
+        "Chicken-roll": {
+            normalPrice: 9.00, // Standard price for individual high-quality boutique slices
+            nutrition: { fat: "33g", protein: "10g", carbs: "55g", sugar: "20g", caffeine: "0mg", salt: "0.32g" }
+        },
+        "keli-pistachio": {
+            normalPrice: 20.00, // Baseline value for luxury spread alternatives
+            nutrition: { fat: "41g", protein: "6g", carbs: "49g", sugar: "45g", caffeine: "0mg", salt: "0.22g" }
+        }
+    };
+
+    function resetCalculator() {
+        document.getElementById('results-panel').style.display = "none";
+        document.getElementById('storePrice').value = "";
+    }
+
+    // 2. LOGIC SYSTEM FOR MATH, RATINGS, AND DISPLAY INJECTIONS
+    function calculateMetrics() {
+        const itemKey = document.getElementById('foodItem').value;
+        const userInputPrice = parseFloat(document.getElementById('storePrice').value);
+        
+        if (isNaN(userInputPrice) || userInputPrice <= 0) {
+            alert("Please input a valid price higher than RM 0.00.");
+            return;
+        }
+
+        const productData = productsDatabase[itemKey];
+        const normalPrice = productData.normalPrice;
+
+        // Math Logic
+        const overpayAmount = userInputPrice - normalPrice;
+        const markupPercentage = normalPrice > 0 ? (overpayAmount / normalPrice) * 100 : 0;
+
+        // 3. GENERATE CONDITIONAL STORE REVIEWS BASED ON MARKUP PERCENTAGES
+        let stars = "⭐⭐⭐⭐⭐";
+        let message = "Fair & Honest Pricing";
+        let reviewColor = "var(--success)";
+        let reviewBg = "#f0fdf4";
+
+        if (markupPercentage > 150) {
+            stars = "⭐";
+            message = "Scam Alert! Massive Overcharge";
+            reviewColor = "var(--danger)";
+            reviewBg = "#fef2f2";
+        } else if (markupPercentage > 80) {
+            stars = "⭐⭐";
+            message = "Bad Value - Extreme Hype Pricing";
+            reviewColor = "var(--danger)";
+            reviewBg = "#fff5f5";
+        } else if (markupPercentage > 30) {
+            stars = "⭐⭐⭐";
+            message = "Overpriced - Think Twice Before Buying";
+            reviewColor = "var(--warning)";
+            reviewBg = "#fffbeb";
+        } else if (markupPercentage > 0) {
+            stars = "⭐⭐⭐⭐";
+            message = "Slightly Marked Up";
+            reviewColor = "var(--text-main)";
+            reviewBg = "#f8fafc";
+        }
+
+        // Apply Styles & Text to Review Card
+        const reviewBox = document.getElementById('storeReviewBox');
+        reviewBox.style.backgroundColor = reviewBg;
+        reviewBox.style.borderColor = reviewColor;
+        document.getElementById('reviewStars').innerText = stars;
+        document.getElementById('reviewText').innerText = message;
+        document.getElementById('reviewText').style.color = reviewColor;
+
+        // 4. INJECT GENERAL PRICE BALANCES
+        document.getElementById('markupPercentage').innerText = markupPercentage <= 0 ? "0%" : `+${markupPercentage.toFixed(0)}%`;
+        document.getElementById('displayUserPrice').innerText = `RM ${userInputPrice.toFixed(2)}`;
+        document.getElementById('displayNormalPrice').innerText = `RM ${normalPrice.toFixed(2)}`;
+        document.getElementById('displayOverpayAmount').innerText = markupPercentage <= 0 ? "RM 0.00" : `RM ${overpayAmount.toFixed(2)}`;
+        
+        // 5. INJECT REQUESTED NUTRIENT METRICS
+        const n = productData.nutrition;
+        document.getElementById('nutritionContainer').innerHTML = `
+            <div class="nutri-card">
+                <label>Total Fat</label>
+                <div class="nutri-val">${n.fat}</div>
+            </div>
+            <div class="nutri-card">
+                <label>Protein</label>
+                <div class="nutri-val">${n.protein}</div>
+            </div>
+            <div class="nutri-card">
+                <label>Carbohydrates</label>
+                <div class="nutri-val">${n.carbs}</div>
+            </div>
+            <div class="nutri-card warning-nutri">
+                <label>Total Sugar</label>
+                <div class="nutri-val">${n.sugar}</div>
+            </div>
+            <div class="nutri-card">
+                <label>Total Caffeine</label>
+                <div class="nutri-val">${n.caffeine}</div>
+            </div>
+            <div class="nutri-card">
+                <label>Total Salt</label>
+                <div class="nutri-val">${n.salt}</div>
+            </div>
+        `;
+
+        document.getElementById('results-panel').style.display = "block";
+    }
+</script>
+
+</body>
+</html>
